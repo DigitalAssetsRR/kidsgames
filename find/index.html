@@ -227,7 +227,8 @@ function deal(){
   const L=LV[lv],ids=shuf(POOL[theme].map(n=>A.findIndex(x=>x[0]===n)).filter(i=>i>=0));
   targets=ids.slice(0,L.t);const crowd=ids.slice(L.t);
   const cols=Math.round(Math.sqrt(L.c*WW/WH)),rows=Math.ceil(L.c/cols),cw=WW/cols,chh=WH/rows;
-  const cells=shuf([...Array(cols*rows).keys()]).slice(0,L.c);
+  const inner=c=>{const x=c%cols,y=Math.floor(c/cols);return x>0&&y>0&&x<cols-1&&y<rows-1};
+  const all=shuf([...Array(cols*rows).keys()]),tc=all.filter(inner).slice(0,L.t),cells=[...tc,...all.filter(c=>!tc.includes(c)).slice(0,L.c-L.t)];
   const tcells=new Set(cells.slice(0,L.t));
   let items=cells.map((c,k)=>{
     const id=k<L.t?targets[k]:crowd[Math.floor(Math.random()*crowd.length)];
@@ -235,6 +236,7 @@ function deal(){
     const x=(c%cols+.5)*cw+R(-.25,.25)*cw,y=(Math.floor(c/cols)+.5)*chh+R(-.25,.25)*chh;
     return {id,x,y,sz,r:R(-18,18)|0,t:k<L.t};
   });
+  const T=items.filter(o=>o.t);items=items.filter(o=>o.t||T.every(t=>Math.hypot(t.x-o.x,t.y-o.y)>(t.sz+o.sz)*.42));
   items=shuf(items);
   scene.innerHTML=`<g id="w">${bg()}${items.map(o=>`<use href="#a${o.id}" x="${(o.x-o.sz/2)|0}" y="${(o.y-o.sz/2)|0}" width="${o.sz|0}" height="${o.sz|0}" transform="rotate(${o.r} ${o.x|0} ${o.y|0})" ${o.t?`data-t="${o.id}"`:''}/>`).join('')}<g id="marks"></g></g>`;
   window._items=items;
@@ -252,9 +254,9 @@ function zoomAt(cx,cy,f){const [wx,wy]=toWorld(cx,cy);const r=view.getBoundingCl
 function confetti(){const c=['#ff5d73','#ffc23d','#3ecf8e','#6c7bff','#fff'];for(let k=0;k<70;k++){const e=document.createElement('div');e.className='cf';e.style.left=Math.random()*100+'vw';e.style.background=c[k%5];e.style.animationDuration=1.8+Math.random()*1.6+'s';e.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),4000)}}
 
 function tap(cx,cy){
-  const el=document.elementFromPoint(cx,cy),u=el&&el.closest&&el.closest('[data-t]');
-  if(!u){tone(200,0,.1);return}
-  const id=+u.dataset.t;if(found.has(id))return;
+  const [wx,wy]=toWorld(cx,cy);let hit=null,bd=1e9;_items.forEach(o=>{if(!o.t||found.has(o.id))return;const d=Math.hypot(o.x-wx,o.y-wy);if(d<o.sz*.62&&d<bd){bd=d;hit=o}});
+  if(!hit){tone(200,0,.1);return}
+  const id=hit.id;if(found.has(id))return;
   found.add(id);const o=_items.find(i=>i.t&&i.id===id);
   $('marks').insertAdjacentHTML('beforeend',`<circle class="ring" cx="${o.x|0}" cy="${o.y|0}" r="${(o.sz*.62)|0}"/>`);
   tray.querySelector(`[data-id="${id}"]`).classList.add('got');
