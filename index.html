@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kids Games</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kids Games"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#9fb5a6">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#9fb5a6;font:17px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+h1{margin:4px 0 14px;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:700px),(orientation:portrait){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g{border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#3b3640;box-shadow:0 6px 0 rgba(0,0,0,.14);padding:12px;-webkit-tap-highlight-color:transparent}
+.g svg{width:min(42%,150px);aspect-ratio:1}.g b{font-size:clamp(20px,3vw,30px);font-weight:800;margin-top:6px;text-align:center}.g span{font-size:16px;opacity:.75}
+.g:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.14)}
+#st{text-align:center;font-size:14px;opacity:.85;margin-top:10px}</style></head><body>
+<h1>Pick a game</h1><div class="grid"><a class="g" href="match/" style="background:#a9c7d4"><svg viewBox="0 0 100 100"><use href="#a__panda__"/></svg><b>Little Match</b><span>Find the twins</span></a><a class="g" href="abc/" style="background:#e3d6ad"><svg viewBox="0 0 100 100"><use href="#a__bunny__"/></svg><b>ABC Spell</b><span>Letters and words</span></a><a class="g" href="blocks/" style="background:#cdb89c"><svg viewBox="0 0 100 100"><use href="#a__bear__"/></svg><b>Picture Blocks</b><span>Turn the cubes</span></a><a class="g" href="slide/" style="background:#b7c4a8"><svg viewBox="0 0 100 100"><use href="#a__fox__"/></svg><b>Slide Puzzle</b><span>Slide it back</span></a><a class="g" href="find/" style="background:#c4b6cf"><svg viewBox="0 0 100 100"><use href="#a__owl__"/></svg><b>Seek and Find</b><span>Find 10 friends</span></a><a class="g" href="book/" style="background:#d9c2b0"><svg viewBox="0 0 100 100"><use href="#a__lion__"/></svg><b>Activity Book</b><span>Color, dots, mazes</span></a></div><div id="st">Getting games ready for offline play…</div>
+<svg id="sprite" width="0" height="0" style="position:absolute"></svg>
+<script>{// ---------- drawing kit (100x100, head centred at 50,56) ----------
+const D='#2b2340';
+const ci=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const el=(x,y,rx,ry,f,e='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${e}/>`;
+const pa=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const st=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const rot=(a,x,y)=>`transform="rotate(${a} ${x} ${y})"`;
+const mir=s=>s+`<g transform="translate(100 0) scale(-1 1)">${s}</g>`;
+const clip=s=>`<g clip-path="url(#hd)">${s}</g>`;
+const HEAD=c=>el(50,56,33,31,c);
+const eyes=(y=52,dx=12,r=5,c=D)=>mir(ci(50-dx,y,r,c)+ci(50-dx+r*.35,y-r*.38,r*.34,'#fff'));
+const blush=(y=66)=>mir(ci(29,y,5,'#ff8fa3','opacity=".5"'));
+const mouth=(y=70)=>st(`M50 ${y-3}v3M45 ${y+1}q5 4 10 0`,D,2.3);
+const smile=(y=67)=>st(`M43 ${y}q7 7 14 0`,D,2.6);
+const nose=(y=64,c=D)=>el(50,y,5,3.6,c);
+const ring=(n,rx,ry,r,c,cy=56)=>Array.from({length:n},(_,k)=>{const a=k/n*6.283;return ci((50+Math.cos(a)*rx).toFixed(1),(cy+Math.sin(a)*ry).toFixed(1),r,c)}).join('');
+// ears
+const eR=(c,i)=>mir(ci(26,28,12,c)+ci(26,28,6,i));
+const eC=(c,i)=>mir(pa('M19 46L22 9 46 30z',c)+pa('M25 39L26 19 39 31z',i));
+const eB=(c,i)=>mir(el(37,20,8,22,c,rot(-8,37,20))+el(37,20,4,15,i,rot(-8,37,20)));
+const eM=(c,i)=>mir(ci(22,28,17,c)+ci(22,28,10,i));
+const eS=(c,i)=>mir(ci(28,30,9,c)+ci(28,30,4.5,i));
+const eF=c=>mir(el(20,52,10,21,c,rot(18,20,52)));
+const eSide=c=>mir(el(17,42,11,6,c,rot(-22,17,42)));
+// snouts
+const sDog=l=>el(50,68,15,11,l)+el(50,62.5,6.5,4.5,D)+st('M50 67v4M44 73q6 4 12 0',D,2.4);
+const sCat=(w=D)=>pa('M46 62h8l-4 5z','#ff7fa0')+st('M50 67q-3 4-6 2M50 67q3 4 6 2',D,2.2)+mir(st('M30 63l-13-2M30 68l-13 2',w,1.6));
+const sBear=l=>el(50,68,12,9,l)+nose(64)+st('M50 67v3M46 72q4 3 8 0',D,2.2);
+const beak=(c='#ffa726')=>pa('M43 61h14l-7 10z',c);
+const nos=(y,c=D)=>el(45,y,2,2.6,c)+el(55,y,2,2.6,c);
+
+const A=[
+['cat',eC('#ff9f43','#ffd0c2')+HEAD('#ff9f43')+clip(st('M50 26v10M40 28l2 8M60 28l-2 8','#e07b1f',3))+eyes()+sCat()+blush()],
+['dog',HEAD('#c68b59')+clip(ci(68,47,12,'#8a5a36'))+eyes()+sDog('#f3dcc0')+eF('#7a4a2a')],
+['bunny',eB('#ededf5','#ffb3c6')+HEAD('#ededf5')+eyes()+pa('M47 62h6l-3 4z','#ff7fa0')+st('M50 66v3M50 69q-3 3-6 1M50 69q3 3 6 1',D,2)+pa('M47 70h6v5h-6z','#fff')+blush()],
+['bear',eR('#9b6b43','#d9a679')+HEAD('#9b6b43')+eyes()+sBear('#e7c39a')],
+['panda',eR(D,D)+HEAD('#fff')+mir(el(37,52,8,10,D,rot(25,37,52)))+eyes(52,13,3.4,'#fff')+nose(64)+mouth(69)+blush(68)],
+['fox',eC('#ff7a2f',D)+HEAD('#ff7a2f')+clip(pa('M17 60q17 0 33 24q16-24 33-24v30H17z','#fff'))+eyes(50)+nose(66)+st('M45 72q5 3 10 0',D,2.2)],
+['pig',mir(pa('M22 42L24 16 44 28z','#ffa8c0'))+HEAD('#ffc2d1')+eyes(50)+el(50,68,13,9,'#ff9fb4')+el(45.5,68,2.4,3.4,'#c25472')+el(54.5,68,2.4,3.4,'#c25472')+blush(62)],
+['cow',mir(st('M30 30q-10-12 0-20','#f4e3c1',6))+eSide('#fff')+HEAD('#fff')+clip(ci(30,36,10,D)+ci(74,58,8,D)+ci(22,66,6,D))+eyes(50)+el(50,72,21,12,'#ffb8c8')+el(43,72,2.6,3.6,'#b34c6a')+el(57,72,2.6,3.6,'#b34c6a')],
+['lion',ring(14,34,32,12,'#c0661a')+eS('#f6b73c','#e08a2a')+HEAD('#f6b73c')+eyes()+sBear('#fde3b0')],
+['tiger',eS('#ff8c1a','#fff')+HEAD('#ff8c1a')+clip(mir(pa('M17 44l15 3-15 5z',D)+pa('M17 58l12 2-12 5z',D))+pa('M44 25l6 11 6-11z',D)+el(50,71,18,12,'#fff'))+eyes()+el(50,64,5,3.6,'#ff7fa0')+mouth(69)],
+['mouse',eM('#a9adb8','#ffb3c6')+HEAD('#a9adb8')+eyes()+sCat()+blush()],
+['frog',mir(ci(32,32,13,'#5cc45c'))+HEAD('#5cc45c')+mir(ci(32,31,9,'#fff')+ci(33,32,5,D)+ci(34.5,30,1.8,'#fff'))+st('M33 64q17 14 34 0',D,2.8)+blush(62)],
+['owl',mir(pa('M19 38L22 10 42 28z','#8d6e63'))+HEAD('#8d6e63')+clip(el(50,92,30,22,'#d7c2a8'))+mir(ci(36,50,13,'#fff')+ci(37,51,7,D)+ci(39,48.5,2.4,'#fff'))+beak()],
+['chick',st('M50 27q-6-10 2-14M50 27q4-10 11-8','#ffb300',4)+HEAD('#ffd23f')+eyes()+beak('#ff8a1a')+blush()],
+['penguin',HEAD(D)+clip(pa('M50 42q-12-16-27-3q-6 23 4 40q23 12 46 0q10-17 4-40q-15-13-27 3z','#fff'))+eyes(54)+beak()+blush(68)],
+['koala',mir(ci(20,34,16,'#9aa3ad')+ci(22,35,9,'#e8e3ea'))+HEAD('#9aa3ad')+eyes(50,15,4.5)+el(50,64,7,9,'#3a3340')+st('M45 76q5 3 10 0',D,2.2)],
+['monkey',mir(ci(17,54,10,'#8a5a36')+ci(17,54,5,'#f1c9a0'))+HEAD('#8a5a36')+mir(ci(41,50,11,'#f1c9a0'))+el(50,69,17,12,'#f1c9a0')+eyes(51,9,4)+nos(64)+st('M43 72q7 6 14 0',D,2.4)],
+['raccoon',eC('#8e8e9a',D)+HEAD('#8e8e9a')+clip(pa('M17 44h66v14q-16 6-33-2q-17 8-33 2z',D)+el(50,73,16,11,'#fff'))+eyes(51,13,3.6,'#fff')+nose(66)+st('M45 72q5 3 10 0',D,2.2)],
+['elephant',mir(el(17,54,18,25,'#9fb4c7')+el(19,54,11,17,'#f2c6d4'))+HEAD('#9fb4c7')+eyes(48,14)+st('M50 58q0 26 13 30','#7f97ad',13)+st('M50 58q0 26 13 30','#9fb4c7',9)+blush(62)],
+['giraffe',mir(st('M39 28v-12','#c8862a',5)+ci(39,14,5,'#8a5a36'))+eSide('#f6c453')+HEAD('#f6c453')+clip(ci(28,40,7,'#c8862a')+ci(71,34,6,'#c8862a')+ci(77,56,5,'#c8862a')+ci(24,60,5,'#c8862a'))+el(50,72,17,11,'#fbe3a6')+eyes(50)+nos(72,'#8a5a36')],
+['zebra',eC('#fff',D)+HEAD('#fff')+clip(mir(pa('M17 40q14 2 19 9q-13-3-19 2z',D)+pa('M17 56q12 0 17 6q-11-2-17 2z',D))+pa('M45 25l5 13 5-13z',D)+el(50,73,17,11,'#3a3340'))+eyes(50)+nos(73,'#999')],
+['sheep',ring(16,34,33,12,'#f4f1ea',58)+mir(el(15,50,11,6,'#5a4e5e',rot(20,15,50)))+el(50,60,21,25,'#5a4e5e')+ci(40,36,9,'#f4f1ea')+ci(50,32,10,'#f4f1ea')+ci(60,36,9,'#f4f1ea')+eyes(56,10,4,'#fff')+pa('M47 68h6l-3 4z','#ffb3c6')+st('M46 75q4 3 8 0','#fff',2)],
+['unicorn',pa('M50 4l-6 27h12z','#ffd23f')+st('M46 22l8-3M45 15l7-3','#f2a900',2)+eC('#fff','#ffc2e0')+HEAD('#fff')+ci(38,30,9,'#ff7eb6')+ci(30,38,8,'#b388ff')+ci(25,49,7,'#64d2ff')+eyes()+smile()+blush()],
+['deer',mir(st('M35 28q-6-12-15-14M27 20l-2-11M23 17H12','#8a5a36',4))+eSide('#c98a4f')+HEAD('#c98a4f')+clip(mir(ci(32,40,2.6,'#fff')+ci(26,48,2,'#fff')))+el(50,72,13,9,'#f3dcc0')+nose(66)+eyes(50)],
+['hippo',eS('#a58ab8','#e2b3c8')+HEAD('#a58ab8')+el(50,72,25,15,'#c7b0d6')+nos(67)+st('M41 78q9 4 18 0',D,2.2)+eyes(46,12,4.5)],
+['hamster',eS('#f0b27a','#ffc2c2')+HEAD('#f0b27a')+clip(mir(ci(28,72,16,'#fff'))+el(50,84,12,12,'#fff'))+eyes(50)+pa('M47 62h6l-3 4z','#ff7fa0')+mouth(69)],
+['seal',HEAD('#8fa3b3')+el(50,68,13,9,'#c4d1db')+nose(62)+mir(st('M37 68l-15-3M37 72l-15 3',D,1.5))+eyes(50,13,5.5)+blush(62)],
+['duck',st('M50 26q2-10 9-11','#1b6b3a',3)+HEAD('#2e9e57')+clip(el(50,91,40,8,'#fff'))+eyes(50)+el(50,68,14,6.5,'#ffa726')+st('M38 68h24','#e08a10',1.5)],
+['bee',mir(el(18,40,12,8,'#d6f0ff',rot(-30,18,40))+st('M40 28q-6-14-14-14',D,3)+ci(26,14,4,D))+HEAD('#ffd23f')+clip(pa('M17 25h66v13H17zM17 80h66v10H17z',D))+eyes(55)+smile(68)+blush(68)],
+['ladybug',mir(st('M42 28q-4-14-12-16',D,3)+ci(30,12,4,D))+HEAD('#ff3b3b')+clip(pa('M17 25h66v20q-33 9-66 0z',D)+ci(26,70,6,D)+ci(74,70,6,D)+ci(50,84,5,D))+mir(ci(38,52,7,'#fff')+ci(39,53,4,D))+smile(66)],
+['octopus',mir(st('M28 66q-12 16-4 26','#b06ad8',9)+st('M40 74q-4 14 3 20','#b06ad8',9))+el(50,48,32,34,'#b06ad8')+ci(40,26,4,'#cf9be8')+ci(60,22,3,'#cf9be8')+ci(66,32,3.5,'#cf9be8')+eyes(52)+smile(64)+blush(63)],
+['whale',st('M50 24q-8-10-15-8M50 24q8-10 15-8M50 24V10','#64d2ff',4)+HEAD('#3f7fd8')+clip(el(50,90,34,18,'#cfe6ff'))+eyes(52)+smile(64)+blush(63)],
+['turtle',HEAD('#7bc96f')+clip(pa('M17 25h66v19q-33 9-66 0z','#3e8e41')+st('M36 30l6 8 8-6 8 6 6-8','#2e6b31',2.5))+eyes(55)+smile(68)+blush(68)],
+['dinosaur',pa('M28 32l6-15 6 12 10-17 10 17 6-12 6 15z','#ff8a3d')+HEAD('#4caf50')+clip(el(50,90,30,16,'#a5d6a7'))+eyes(50)+ci(45,65,1.6,D)+ci(55,65,1.6,D)+st('M38 72q12 8 24 0',D,2.6)+pa('M44 73.5l2 4 2-3zM52 74.5l2 3 2-4z','#fff')],
+['dragon',mir(pa('M32 30q-10-16-2-25q2 15 12 21z','#ffd23f')+pa('M18 52L4 44l15-6z','#e53935'))+HEAD('#e53935')+clip(el(50,74,20,12,'#ff8a80'))+eyes(50)+nos(70)+st('M78 34q6-4 4-10q8 2 6 10','#c8c8d0',3)],
+['robot',st('M50 24V12','#90a4ae',3)+ci(50,10,5,'#ff3b3b')+mir('<rect x="9" y="46" width="10" height="18" rx="3" fill="#78909c"/>')+'<rect x="17" y="24" width="66" height="62" rx="14" fill="#b0bec5"/>'+mir('<rect x="29" y="40" width="15" height="15" rx="3" fill="#2b2340"/>'+ci(39,45,2.2,'#64d2ff'))+'<rect x="34" y="66" width="32" height="10" rx="3" fill="#fff"/>'+st('M42 66v10M50 66v10M58 66v10','#b0bec5',2)],
+['alien',mir(st('M39 28q-4-12-12-16','#7cdc5a',3)+ci(27,12,4,'#ffd23f'))+el(50,54,30,34,'#7cdc5a')+mir(el(38,52,9,12,D,rot(-20,38,52))+ci(36,47,3,'#fff'))+st('M44 76q6 4 12 0',D,2.4)],
+['polar bear',eR('#f5f7fa','#d6dde5')+HEAD('#f5f7fa')+eyes()+sBear('#e3e9ef')],
+['black cat',eC('#3a3340','#ff9fb4')+HEAD('#3a3340')+mir(el(37,52,6,7,'#c6f24e')+el(37,52,2,5,D))+pa('M46 62h8l-4 5z','#ff7fa0')+st('M50 67q-3 4-6 2M50 67q3 4 6 2','#fff',2.2)+mir(st('M30 63l-13-2M30 68l-13 2','#fff',1.6))],
+['dalmatian',HEAD('#fff')+clip(ci(34,36,4,D)+ci(66,40,5,D)+ci(28,64,3.5,D)+ci(72,66,4,D)+ci(58,30,3,D))+eyes()+sDog('#f0f0f0')+eF(D)],
+['husky',eC('#5f6b7a','#fff')+HEAD('#5f6b7a')+clip(pa('M50 34q-10 12-31 14q-2 24 31 38q33-14 31-38q-21-2-31-14z','#fff'))+eyes(52,12,4.5,'#29a8e0')+sDog('#fff')],
+['horse',mir(pa('M30 36L30 13 42 29z','#a0522d'))+el(50,58,26,32,'#a0522d')+pa('M38 28q12-16 24-4q-7 0-9 10z','#4a2a12')+el(50,77,20,12,'#d9a679')+nos(77)+eyes(52,12)],
+['goat',mir(st('M39 30q-7-16 6-21','#c9b79c',5))+mir(el(15,46,12,5,'#f4f1ea',rot(20,15,46)))+HEAD('#f4f1ea')+pa('M44 82q6 16 12 0z','#d8cfc0')+eyes(52,13,4)+el(50,71,11,7,'#ffc2d1')+nos(71,'#c25472')],
+['bat',mir(pa('M22 44L15 4 44 30z','#7e57c2')+pa('M24 38L20 14 38 30z','#d1b3ff'))+HEAD('#7e57c2')+eyes(52,12,5)+st('M43 67q7 6 14 0',D,2.4)+pa('M45 68.5l2 5 2-4zM51 68.5l2 4 2-5z','#fff')+blush()],
+['crab',mir(ci(14,30,11,'#ff5a36')+pa('M5 20l11 10-12 3z','#fff8ec')+st('M18 72l-10 6M20 80l-8 8','#ff5a36',4)+st('M40 36V24','#ff5a36',4)+ci(40,22,7,'#fff')+ci(40,22,3.5,D))+el(50,60,34,26,'#ff5a36')+smile(66)+blush(64)],
+['fish',pa('M78 56l20-17v34z','#ff8a3d')+pa('M36 34q12-16 28 0z','#ffb300')+el(46,56,34,25,'#ff8a3d')+st('M52 46q6 10 0 20M62 46q6 10 0 20','#ffb36b',2.5)+ci(28,50,7,'#fff')+ci(27,50,3.5,D)+st('M16 63q5 4 10 0',D,2.4)],
+['squirrel',pa('M70 90q34-10 20-52q-10-20-26-4q14 20 6 56z','#c0661a')+mir(pa('M24 42L24 13 41 30z','#d2762c'))+HEAD('#d2762c')+clip(el(50,77,18,14,'#f6d5ae'))+eyes()+nose(65)+st('M45 70q5 3 10 0',D,2.2)+pa('M47.5 71h5v5h-5z','#fff')],
+['hedgehog',Array.from({length:13},(_,k)=>{const a=Math.PI*(1.0+k/12),b=.2,p=(r,t)=>`${(50+Math.cos(t)*r).toFixed(1)} ${(58+Math.sin(t)*r).toFixed(1)}`;return pa(`M${p(28,a-b)}L${p(46,a)}L${p(28,a+b)}z`,'#6d4c41')}).join('')+HEAD('#f3d9b1')+eyes(54)+nose(66)+blush(68)],
+['sloth',HEAD('#b9a089')+clip(el(50,58,26,22,'#efe2cf'))+mir(el(37,52,10,5.5,'#5d4636',rot(-20,37,52)))+eyes(52,13,3,'#fff')+nose(64)+smile(68)],
+['red panda',eC('#c1440e','#fff')+HEAD('#c1440e')+clip(mir(el(34,43,8,6,'#fff'))+el(50,73,16,11,'#fff'))+eyes(52)+nose(66)+st('M45 72q5 3 10 0',D,2.2)]
+];
+document.getElementById('sprite').innerHTML='<defs><clipPath id="hd"><ellipse cx="50" cy="56" rx="33" ry="31"/></clipPath></defs>'+A.map((a,i)=>`<symbol id="a${i}" viewBox="0 0 100 100">${a[1]}</symbol>`).join('');
+
+
+document.querySelectorAll('use').forEach(u=>{const n=u.getAttribute('href').slice(4,-2);u.setAttribute('href','#a'+A.findIndex(a=>a[0]===n))});
+const sEl=document.getElementById('st');
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>sEl.textContent='Ready to play offline ✓').catch(()=>sEl.textContent='Offline mode could not start here')}else sEl.textContent='';
+}</script></body></html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="../icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Slide Puzzle</title>
+<meta name="claude:search" content="A sliding tile picture puzzle for kids, like the classic 15 puzzle. Tap tiles next to the empty space to slide them and rebuild a picture of a farm, a house, the sea, space or a rainbow tree. Boards from 3 by 3 to 6 by 6, with a move counter, timer, preview and optional number hints.">
+
+<style>
+/* VOICE playful but focused, a real challenge
+   IDEA a wooden slide-tile toy in a tray
+   PICTURE the board, largest thing on screen
+   COLOUR deep teal mat, wood tray, yellow accents
+   TYPE Baloo 2, LAYOUT board left, preview and controls right; stacks on narrow */
+:root{color-scheme:light dark;--bg:light-dark(#7fa3a1,#2e4442);--tray:light-dark(#d2b896,#8a7258);--ink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;display:flex;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{filter:saturate(.62) brightness(1.03)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+.wrap{flex:1;display:flex;gap:20px;padding:14px;align-items:center;justify-content:center;min-height:0}
+#tray{background:var(--tray);border-radius:22px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+#board{position:relative;width:var(--b);height:var(--b);background:#9c6b3b;border-radius:12px}
+.t{position:absolute;top:0;left:0;width:var(--t);height:var(--t);border:0;padding:0;border-radius:calc(var(--t)*.1);background-size:var(--bs) var(--bs);transition:transform .14s ease-out;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.35)}
+.t b{position:absolute;top:4px;left:5px;font-size:max(12px,calc(var(--t)*.22));line-height:1;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;display:none}
+.nums .t b{display:block}
+#board.won .t{box-shadow:none;border-radius:0}
+.side{display:flex;flex-direction:column;gap:12px;align-items:stretch;width:200px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+#prev{width:100%;aspect-ratio:1;border-radius:14px;border:4px solid #fff;background-size:cover}
+.stats{display:flex;justify-content:space-between;font-weight:800;font-size:20px;background:rgba(0,0,0,.2);border-radius:14px;padding:6px 12px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row button{flex:1;font-weight:800;font-size:17px;height:46px;border-radius:14px;border:0;background:rgba(0,0,0,.25);color:#fff}
+.row button[aria-pressed=true]{background:#e6d08f;color:#5a4a1e}
+.pics button{flex:0 0 auto;width:52px;height:52px;padding:0;border:3px solid transparent;background-size:cover}
+.pics button[aria-pressed=true]{border-color:#ffd23f;background-color:transparent}
+.big{height:52px!important;font-size:20px!important;background:#ff7a59!important}
+@media (max-width:700px){.wrap{flex-direction:column}.side{width:100%;max-width:420px}#prev{display:none}}
+.cf{position:fixed;top:-20px;width:14px;height:20px;border-radius:4px;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div class="wrap" id="wrap">
+  <div id="tray"><div id="board"></div></div>
+  <div class="side">
+    <h1>Slide it back!</h1>
+    <div id="prev" aria-label="Finished picture"></div>
+    <div class="stats"><span id="mv">0 moves</span><span id="tm">0:00</span></div>
+    <div class="row" id="size"><button data-n="3">3×3</button><button data-n="4">4×4</button><button data-n="5">5×5</button><button data-n="6">6×6</button></div>
+    <div class="row pics" id="pics"></div>
+    <div class="row"><button id="num">Numbers</button><button id="shuf" class="big">Shuffle</button></div>
+  </div>
+</div>
+<script>
+{
+const S=[
+['0 0 200 200',`<rect width="200" height="200" fill="#8fd3ff"/><circle cx="160" cy="38" r="22" fill="#ffd23f"/><ellipse cx="50" cy="40" rx="24" ry="10" fill="#fff"/><ellipse cx="70" cy="34" rx="16" ry="9" fill="#fff"/><path d="M0 120q50-40 100-10t100-5v95H0z" fill="#5cc45c"/><path d="M0 150q60-25 200 5v45H0z" fill="#3fa34d"/><path d="M90 200q10-40 40-60" stroke="#4fc3f7" stroke-width="14" fill="none"/><rect x="24" y="96" width="44" height="36" fill="#ff5d5d"/><path d="M18 98l28-24 28 24z" fill="#8a4b2a"/><rect x="40" y="112" width="12" height="20" fill="#6b3a1e"/><rect x="28" y="102" width="9" height="9" fill="#fff6c9"/><rect x="150" y="96" width="8" height="40" fill="#8a4b2a"/><circle cx="154" cy="90" r="22" fill="#2e9e57"/><circle cx="146" cy="84" r="4" fill="#ff3d3d"/><circle cx="162" cy="94" r="4" fill="#ff3d3d"/><circle cx="152" cy="76" r="4" fill="#ff3d3d"/><ellipse cx="110" cy="50" rx="12" ry="15" fill="#b65cff"/><path d="M110 50v-15" stroke="#e0b3ff" stroke-width="2"/><path d="M106 64h8l-2 8h-4z" fill="#8a4b2a"/><circle cx="40" cy="172" r="9" fill="#fff"/><circle cx="36" cy="170" r="1.6" fill="#222"/><circle cx="175" cy="170" r="5" fill="#ff7eb6"/><circle cx="185" cy="178" r="5" fill="#ffd23f"/><circle cx="165" cy="180" r="5" fill="#b388ff"/>`],
+['0 0 300 300',`<rect width="300" height="300" fill="#8fd3ff"/><circle cx="245" cy="60" r="34" fill="#ffd23f"/><rect y="215" width="300" height="85" fill="#5cc45c"/><rect x="70" y="135" width="160" height="110" fill="#ff5d5d"/><path d="M55 140L150 60 245 140z" fill="#8a4b2a"/><rect x="132" y="180" width="38" height="65" rx="6" fill="#6b3a1e"/><rect x="88" y="160" width="32" height="32" fill="#fff6c9" stroke="#fff" stroke-width="4"/><rect x="182" y="160" width="32" height="32" fill="#fff6c9" stroke="#fff" stroke-width="4"/><circle cx="60" cy="50" r="18" fill="#fff"/><circle cx="82" cy="46" r="22" fill="#fff"/><circle cx="104" cy="52" r="16" fill="#fff"/>`],
+['0 0 300 300',`<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3f7"/><stop offset="1" stop-color="#0d47a1"/></linearGradient></defs><rect width="300" height="300" fill="url(#w)"/><rect y="255" width="300" height="45" fill="#f2d28b"/><path d="M40 260q-20-50 0-100q20 50 0 100zM260 260q-18-60 6-120q14 60-6 120z" fill="#2e9e57"/><ellipse cx="150" cy="150" rx="70" ry="45" fill="#ff8a3d"/><path d="M215 150l45-35v70z" fill="#ff8a3d"/><circle cx="115" cy="138" r="11" fill="#fff"/><circle cx="113" cy="138" r="6" fill="#1d1d2b"/><path d="M150 108q15 40 0 84" stroke="#ffb27a" stroke-width="8" fill="none"/><circle cx="70" cy="90" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle cx="85" cy="60" r="6" fill="none" stroke="#fff" stroke-width="3"/>`],
+['0 0 300 300',`<rect width="300" height="300" fill="#16124a"/><circle cx="235" cy="70" r="36" fill="#f3efe0"/><circle cx="222" cy="60" r="7" fill="#d9d3bd"/><g fill="#fff"><circle cx="40" cy="40" r="3"/><circle cx="120" cy="30" r="2"/><circle cx="60" cy="140" r="3"/><circle cx="270" cy="170" r="2"/><circle cx="30" cy="240" r="2"/><circle cx="260" cy="260" r="3"/></g><path d="M150 50q40 40 30 150h-60q-10-110 30-150z" fill="#f4f4f8"/><circle cx="150" cy="120" r="18" fill="#4fc3f7" stroke="#9aa" stroke-width="5"/><path d="M120 170l-30 45h32zM180 170l30 45h-32z" fill="#ff5d5d"/><path d="M130 200q20 80 40 0z" fill="#ffc23d"/>`],
+['0 0 300 300',`<rect width="300" height="300" fill="#bfe9ff"/><g fill="none" stroke-width="12"><path d="M20 200a130 130 0 01260 0" stroke="#ff5d5d"/><path d="M32 200a118 118 0 01236 0" stroke="#ffc23d"/><path d="M44 200a106 106 0 01212 0" stroke="#3ecf8e"/><path d="M56 200a94 94 0 01188 0" stroke="#6c7bff"/></g><ellipse cx="150" cy="300" rx="220" ry="90" fill="#5cc45c"/><rect x="138" y="150" width="26" height="90" fill="#8a4b2a"/><circle cx="150" cy="135" r="62" fill="#2e9e57"/><circle cx="115" cy="120" r="10" fill="#ff3d3d"/><circle cx="170" cy="105" r="10" fill="#ff3d3d"/><circle cx="185" cy="150" r="10" fill="#ff3d3d"/><circle cx="135" cy="160" r="10" fill="#ff3d3d"/>`]
+];
+const U=S.map(([vb,s])=>`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" preserveAspectRatio="none">${s}</svg>`)}")`);
+const $=id=>document.getElementById(id);
+const board=$('board'),pics=$('pics');
+let n=4,pic=0,arr=[],moves=0,t0=0,tick,won=false,ac,nums=false;
+try{const s=JSON.parse(localStorage.getItem('sp')||'{}');n=s.n||4;pic=s.pic||0;nums=!!s.nums}catch(e){}
+const save=()=>{try{localStorage.setItem('sp',JSON.stringify({n,pic,nums}))}catch(e){}};
+pics.innerHTML=U.map((u,i)=>`<button data-p="${i}" aria-label="picture ${i+1}" style='background-image:${u}'></button>`).join('');
+
+function tone(f,t=0,d=.12){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.1,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.start(s);o.stop(s+d+.05)}catch(e){}}
+function size(){
+  const w=$('wrap'),narrow=innerWidth<=700;
+  const avail=narrow?Math.min(w.clientWidth-48,w.clientHeight-330):Math.min(w.clientWidth-280,w.clientHeight-50);
+  const b=Math.max(200,Math.floor(avail/n)*n),t=b/n;
+  board.style.setProperty('--b',b+'px');board.style.setProperty('--t',(t-3)+'px');board.style.setProperty('--bs',b+'px');
+  place();
+}
+function place(){
+  const t=parseFloat(getComputedStyle(board).getPropertyValue('--b'))/n;
+  arr.forEach((v,p)=>{if(v===n*n-1)return;const el=board.children[v];el.style.transform=`translate(${(p%n)*t+1.5}px,${Math.floor(p/n)*t+1.5}px)`});
+}
+function build(){
+  won=false;board.classList.remove('won');board.classList.toggle('nums',nums);
+  const b=board.style.getPropertyValue('--b');
+  let h='';for(let v=0;v<n*n-1;v++){const x=v%n,y=Math.floor(v/n);h+=`<button class="t" data-v="${v}" aria-label="tile ${v+1}" style='background-image:${U[pic]};background-position:${-x*100/n*n/(n)}% 0'><b>${v+1}</b></button>`}
+  board.innerHTML=h;
+  [...board.children].forEach((el,v)=>{const x=v%n,y=Math.floor(v/n);el.style.backgroundPosition=`calc(var(--b) * ${-x/n}) calc(var(--b) * ${-y/n})`});
+  $('prev').style.backgroundImage=U[pic];
+  arr=[...Array(n*n).keys()];
+  let blank=n*n-1,last=-1;
+  for(let k=0;k<n*n*60;k++){const opts=nb(blank).filter(p=>p!==last);const p=opts[Math.floor(Math.random()*opts.length)];[arr[blank],arr[p]]=[arr[p],arr[blank]];last=blank;blank=p}
+  if(solved())return build();
+  moves=0;t0=0;clearInterval(tick);upd();
+  document.querySelectorAll('#size button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===n));
+  pics.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.p===pic));
+  $('num').setAttribute('aria-pressed',nums);
+  size();
+}
+const nb=p=>{const r=Math.floor(p/n),c=p%n,o=[];if(r>0)o.push(p-n);if(r<n-1)o.push(p+n);if(c>0)o.push(p-1);if(c<n-1)o.push(p+1);return o};
+const solved=()=>arr.every((v,i)=>v===i);
+function upd(){$('mv').textContent=moves+(moves===1?' move':' moves');const s=t0?Math.floor((Date.now()-t0)/1000):0;$('tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function confetti(){return;const c=['#ff5d73','#ffc23d','#3ecf8e','#6c7bff','#fff'];for(let k=0;k<70;k++){const e=document.createElement('div');e.className='cf';e.style.left=Math.random()*100+'vw';e.style.background=c[k%5];e.style.animationDuration=1.8+Math.random()*1.6+'s';e.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),4000)}}
+
+board.addEventListener('click',e=>{
+  const el=e.target.closest('.t');if(!el||won)return;
+  const v=+el.dataset.v,p=arr.indexOf(v),b=arr.indexOf(n*n-1);
+  const pr=Math.floor(p/n),pc=p%n,br=Math.floor(b/n),bc=b%n;
+  if(pr!==br&&pc!==bc){tone(180);return}
+  const step=pr===br?(pc<bc?-1:1):(pr<br?-n:n);
+  let cur=b;while(cur!==p){const nx=cur+step;arr[cur]=arr[nx];cur=nx}arr[p]=n*n-1;
+  if(!t0){t0=Date.now();tick=setInterval(upd,1000)}
+  moves++;upd();place();tone(420+Math.random()*80);
+  if(solved()){won=true;clearInterval(tick);board.classList.add('won');setTimeout(()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3));confetti()},200)}
+});
+$('size').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;n=+b.dataset.n;save();build()});
+pics.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pic=+b.dataset.p;save();build()});
+$('num').addEventListener('click',()=>{nums=!nums;save();board.classList.toggle('nums',nums);$('num').setAttribute('aria-pressed',nums)});
+$('shuf').addEventListener('click',build);
+const ro=new ResizeObserver(size);ro.observe($('wrap'));
+build();
+}
+</script>
+<a href="../" aria-label="Home" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#fff"/></svg></a><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})</script></body>
+</html>
