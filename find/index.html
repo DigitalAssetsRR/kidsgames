@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="../icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Seek and Find</title>
-<meta name="claude:search" content="A hidden object search game for kids, like Where's Waldo or I Spy. A big park scene is packed with hundreds of cartoon animals; find the 5 or 10 animals shown in the tray, each hiding exactly once among look-alikes. Pinch to zoom, drag to look around, tap to find, with a hint button and three difficulty levels.">
+<meta name="claude:search" content="A hidden object search game for kids, like Where's Waldo or I Spy. A big park, beach, snow or space scene is packed with hundreds of cartoon animals; find the 5 or 10 animals shown in the tray, each hiding exactly once among look-alikes. Pinch to zoom, drag to look around, tap to find, with a hint button and three difficulty levels.">
 
 <style>
 /* VOICE playful search, busy but readable
@@ -17,6 +17,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bar);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{filter:saturate(.62) brightness(1.03)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button{font-family:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -29,12 +30,13 @@ h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1;font-weight:800;margin-
 .score{font-weight:800;font-size:19px;background:rgba(0,0,0,.2);border-radius:12px;padding:5px 12px;white-space:nowrap}
 .seg{display:flex;gap:6px}
 header button{font-weight:800;font-size:17px;height:44px;padding:0 14px;border-radius:14px;border:0;background:rgba(0,0,0,.25);color:#fff}
-header button[aria-pressed=true]{background:#ffd23f;color:#5a3b00}
+header button[aria-pressed=true]{background:#e6d08f;color:#5a4a1e}
 #hint{background:#ff7a59}
 </style>
 <header>
   <h1>Can you find them?</h1>
   <div class="score" id="score">0 / 10</div>
+  <div class="seg" id="thm"><button data-t="park">Park</button><button data-t="beach">Beach</button><button data-t="snow">Snow</button><button data-t="space">Space</button></div>
   <div class="seg" id="lvl"><button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button></div>
   <button id="hint">Hint</button><button id="new">New</button>
 </header>
@@ -52,7 +54,7 @@ header button[aria-pressed=true]{background:#ffd23f;color:#5a3b00}
 .tg.got::after{content:"";position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#2e9e57 url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/18px no-repeat}
 #win{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.25)}
 #win.on{display:grid}
-#win button{font-weight:800;font-size:clamp(26px,5vw,44px);padding:16px 36px;border-radius:28px;border:0;background:#ffd23f;color:#5a3b00;box-shadow:0 8px 0 #c99a00}
+#win button{font-weight:800;font-size:clamp(26px,5vw,44px);padding:16px 36px;border-radius:28px;border:0;background:#e6d08f;color:#5a4a1e;box-shadow:0 8px 0 #c99a00}
 .cf{position:fixed;top:-20px;width:14px;height:20px;border-radius:4px;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
@@ -152,20 +154,41 @@ document.getElementById('sprite').innerHTML='<defs><clipPath id="hd"><ellipse cx
 const WW=1600,WH=1000,$=id=>document.getElementById(id);
 const scene=$('scene'),view=$('view'),tray=$('tray');
 const LV=[{t:5,c:70},{t:10,c:170},{t:10,c:300}];
-let lv=1,targets=[],found=new Set(),vb,ac;
-try{lv=+(localStorage.getItem('sf-lv')??1)}catch(e){}
+let lv=1,theme='park',targets=[],found=new Set(),vb,ac;
+try{lv=+(localStorage.getItem('sf-lv')??1);theme=localStorage.getItem('sf-th')||'park'}catch(e){}
 
 function tone(f,t=0,d=.18){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.1,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.start(s);o.stop(s+d+.05)}catch(e){}}
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;u.pitch=1.2;speechSynthesis.speak(u)}catch(e){}}
 const R=(a,b)=>a+Math.random()*(b-a);
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
+const TH={park:'#b5d6a0',beach:'#eadfc3',snow:'#eef2f4',space:'#3d4a63'};
 function bg(){
-  let s=`<rect width="${WW}" height="${WH}" fill="#b5d6a0"/>`;
-  s+=`<path d="M0 640Q400 520 800 620T1600 560" stroke="#e8dfc6" stroke-width="70" fill="none"/><path d="M520 0Q600 500 420 1000" stroke="#e8dfc6" stroke-width="60" fill="none"/>`;
-  s+=`<ellipse cx="1180" cy="300" rx="260" ry="150" fill="#a9cfe0"/><ellipse cx="1180" cy="300" rx="220" ry="118" fill="#bcdbe8"/>`;
-  for(let k=0;k<40;k++)s+=`<circle cx="${R(0,WW)|0}" cy="${R(0,WH)|0}" r="${R(3,6)|0}" fill="${['#e8c4d4','#efe2b0','#f6f3ea','#d6cbe6'][k%4]}"/>`;
-  for(let k=0;k<26;k++){const x=R(0,WW)|0,y=R(0,WH)|0,r=R(28,48)|0;s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#8fbf7c"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.45}" fill="#a3cc92"/>`}
+  const sc=(n,f)=>{let o='';for(let k=0;k<n;k++)o+=f(k,R(0,WW)|0,R(0,WH)|0);return o};
+  let s=`<rect width="${WW}" height="${WH}" fill="${TH[theme]}"/>`;
+  if(theme==='park'){
+    s+=`<path d="M0 640Q400 520 800 620T1600 560" stroke="#e8dfc6" stroke-width="70" fill="none"/><path d="M520 0Q600 500 420 1000" stroke="#e8dfc6" stroke-width="60" fill="none"/>`;
+    s+=`<ellipse cx="1180" cy="300" rx="260" ry="150" fill="#a9cfe0"/><ellipse cx="1180" cy="300" rx="220" ry="118" fill="#bcdbe8"/>`;
+    s+=sc(40,(k,x,y)=>`<circle cx="${x}" cy="${y}" r="${R(3,6)|0}" fill="${['#e8c4d4','#efe2b0','#f6f3ea','#d6cbe6'][k%4]}"/>`);
+    s+=sc(26,(k,x,y)=>{const r=R(28,48)|0;return `<circle cx="${x}" cy="${y}" r="${r}" fill="#8fbf7c"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.45}" fill="#a3cc92"/>`});
+  }else if(theme==='beach'){
+    s+=`<rect width="${WW}" height="420" fill="#a9cfe0"/><path d="M0 420Q200 380 400 420T800 420T1200 420T1600 420V470H0z" fill="#f4f1ea"/>`;
+    for(let y=80;y<380;y+=70)s+=`<path d="M0 ${y}q40-14 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0" stroke="#c4dde8" stroke-width="5" fill="none"/>`;
+    s+=sc(10,(k,x)=>{const y=R(500,960)|0,c=['#e8a0a0','#9cc0dc','#ead38e','#a9a6d8'][k%4];return `<path d="M${x-70} ${y}a70 46 0 01140 0z" fill="${c}"/><path d="M${x-24} ${y}a24 46 0 0148 0" fill="#f6f3ea"/><rect x="${x-3}" y="${y}" width="6" height="60" fill="#b9a58a"/>`});
+    s+=sc(8,(k,x)=>{const y=R(480,960)|0;return `<rect x="${x}" y="${y}" width="120" height="56" rx="8" fill="${['#d6a6c8','#8fc0a9','#e9b98a'][k%3]}"/><path d="M${x} ${y+18}h120M${x} ${y+38}h120" stroke="#f6f3ea" stroke-width="6"/>`});
+    s+=sc(30,(k,x)=>`<circle cx="${x}" cy="${R(470,990)|0}" r="${R(5,9)|0}" fill="${['#e8c4d4','#f6f3ea','#d9c2b0'][k%3]}"/>`);
+    s+=`<path d="M1300 900h160v-60h-30v-30h-100v30h-30z" fill="#d9c49c"/><rect x="1360" y="770" width="40" height="40" fill="#d9c49c"/>`;
+  }else if(theme==='snow'){
+    s+=`<path d="M0 520Q400 420 800 520T1600 480" stroke="#dbe4ea" stroke-width="80" fill="none"/><ellipse cx="400" cy="250" rx="230" ry="110" fill="#d3e2ea"/><ellipse cx="400" cy="250" rx="190" ry="84" fill="#e3edf2"/>`;
+    s+=sc(24,(k,x,y)=>{const r=R(30,50)|0;return `<rect x="${x-5}" y="${y+r}" width="10" height="${r*.5}" fill="#a8968a"/><path d="M${x} ${y-r}l${r} ${r*2}h-${r*2}z" fill="#9fb8a8"/><path d="M${x} ${y-r}l${r*.42} ${r*.84}q-${r*.42} 10-${r*.84} 0z" fill="#fafbfc"/>`});
+    s+=sc(6,(k,x,y)=>`<circle cx="${x}" cy="${y+30}" r="34" fill="#fafbfc" stroke="#d3dde3" stroke-width="3"/><circle cx="${x}" cy="${y-20}" r="24" fill="#fafbfc" stroke="#d3dde3" stroke-width="3"/><path d="M${x-3} ${y-20}h14l-14 4z" fill="#e9b98a"/><circle cx="${x-7}" cy="${y-27}" r="3" fill="#5d5a66"/><circle cx="${x+7}" cy="${y-27}" r="3" fill="#5d5a66"/><path d="M${x-24} ${y-2}h48" stroke="#c98f8f" stroke-width="8"/>`);
+    s+=sc(90,(k,x,y)=>`<circle cx="${x}" cy="${y}" r="${R(2,5)|0}" fill="#ffffff"/>`);
+  }else{
+    s+=sc(140,(k,x,y)=>`<circle cx="${x}" cy="${y}" r="${R(1.5,4)|0}" fill="#d9dbe6"/>`);
+    s+=[[200,180,90,'#a9a6d8'],[1350,220,70,'#d6a493'],[800,820,120,'#8fa9c0'],[1450,850,50,'#b9c79a']].map(([x,y,r,c],k)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`+(k%2?'':`<ellipse cx="${x}" cy="${y}" rx="${r*1.7}" ry="${r*.35}" fill="none" stroke="#e3d6ad" stroke-width="8"/>`)).join('');
+    s+=sc(10,(k,x,y)=>`<circle cx="${x}" cy="${y}" r="${R(18,34)|0}" fill="#4a5774"/>`);
+    s+=`<path d="M650 140q30 40 20 140h-40q-10-100 20-140z" fill="#dcdde3"/><circle cx="650" cy="200" r="12" fill="#9cc0dc"/><path d="M630 260l-18 30h20zM670 260l18 30h-20z" fill="#d6a493"/>`;
+  }
   return s;
 }
 
@@ -186,7 +209,7 @@ function deal(){
   scene.innerHTML=`<g id="w">${bg()}${items.map(o=>`<use href="#a${o.id}" x="${(o.x-o.sz/2)|0}" y="${(o.y-o.sz/2)|0}" width="${o.sz|0}" height="${o.sz|0}" transform="rotate(${o.r} ${o.x|0} ${o.y|0})" ${o.t?`data-t="${o.id}"`:''}/>`).join('')}<g id="marks"></g></g>`;
   window._items=items;
   tray.innerHTML=targets.map(id=>`<div class="tg" data-id="${id}" title="${A[id][0]}"><svg viewBox="0 0 100 100"><use href="#a${id}"/></svg></div>`).join('');
-  document.querySelectorAll('#lvl button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===lv));
+  document.querySelectorAll('#lvl button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===lv));document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));view.style.background=TH[theme];
   vb={x:0,y:0,w:WW,h:WH};fit();upd();
 }
 function upd(){$('score').textContent=`${found.size} / ${targets.length}`}
@@ -234,6 +257,7 @@ $('hint').addEventListener('click',()=>{
   const t=tray.querySelector(`[data-id="${o.id}"]`);t.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:600,iterations:2});
 });
 $('lvl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.l;try{localStorage.setItem('sf-lv',lv)}catch(err){}deal()});
+$('thm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;theme=b.dataset.t;try{localStorage.setItem('sf-th',theme)}catch(err){}deal()});
 $('new').addEventListener('click',deal);$('again').addEventListener('click',deal);
 tray.addEventListener('click',e=>{const t=e.target.closest('.tg');if(t)say(A[+t.dataset.id][0])});
 const ro=new ResizeObserver(()=>{if(vb){fit()}});ro.observe(view);
