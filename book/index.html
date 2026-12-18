@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="../icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Activity Book</title>
-<meta name="claude:search" content="A calm kids activity book with three kinds of pages: detailed outline coloring pages of farm, sea and space scenes full of cartoon animals, filled by tapping or painted with a brush; connect-the-numbers dot puzzles that reveal a shape; and mazes to trace with a finger. Five fixed pages of each kind at easy, medium and hard, with coloring kept and finished pages ticked.">
+<meta name="claude:search" content="A calm kids activity book with five kinds of pages: detailed outline coloring pages of farm, sea and space scenes full of cartoon animals, filled by tapping or painted with a brush; connect-the-numbers dot puzzles that reveal a shape; mazes to trace with a finger, spot-the-difference pictures, and find-the-odd-one-out grids. Five fixed pages of each kind at easy, medium and hard, with coloring kept and finished pages ticked.">
 
 <style>
 /* VOICE calm, low stimulation, paper-like
@@ -26,12 +26,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <style>
 header{display:flex;gap:8px 10px;align-items:center;padding:8px 12px;flex-wrap:wrap}
 .tabs{display:flex;gap:6px;margin-right:auto}
-header button{font-weight:800;font-size:17px;height:46px;padding:0 16px;border-radius:14px;border:0;background:rgba(0,0,0,.18);color:#fff}
+header button{font-weight:800;font-size:16px;height:44px;padding:0 12px;border-radius:14px;border:0;background:rgba(0,0,0,.18);color:#fff}
 header button[aria-pressed=true]{background:var(--acc);color:#4a3a12}
 #pager button{min-width:46px;padding:0 10px}
 </style>
 <header>
-  <div class="tabs" id="tabs"><button data-m="color">Coloring</button><button data-m="dots">Dots</button><button data-m="maze">Maze</button></div>
+  <div class="tabs" id="tabs"><button data-m="color">Coloring</button><button data-m="dots">Dots</button><button data-m="maze">Maze</button><button data-m="diff">Differences</button><button data-m="odd">Odd one</button></div>
   <div class="tabs" id="lv" style="margin:0"><button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button></div>
   <div class="tabs" id="pager" style="margin:0"></div>
 </header>
@@ -289,11 +289,56 @@ function mazeMove(e){if(path[path.length-1]===MC*MR-1)return;const r=page.getBou
   $('mpath').setAttribute('points',path.map(c=>`${(c%MC)*cs+cs/2},${((c/MC)|0)*cs+cs/2}`).join(' '));
   if(c===MC*MR-1){markDone();say('You made it!');[523,659,784].forEach((f,i)=>tone(f,i*.13,.25));page.insertAdjacentHTML('beforeend','<div class="done">You made it!</div>')}}
 
+// ================= DIFFERENCES =================
+let dItems,dFound,dN;
+function sceneBg(){return `<rect width="400" height="300" fill="#cfe3ec"/><circle cx="340" cy="50" r="26" fill="#ead38e"/><ellipse cx="80" cy="50" rx="34" ry="12" fill="#f6f3ea"/><path d="M0 170Q100 130 200 165T400 150V300H0z" fill="#b9d49a"/><path d="M0 230Q200 200 400 235V300H0z" fill="#a3c48a"/><rect x="40" y="120" width="10" height="40" fill="#a8896c"/><circle cx="45" cy="112" r="24" fill="#8fbf7c"/><rect x="330" y="120" width="10" height="40" fill="#a8896c"/><circle cx="335" cy="112" r="22" fill="#8fbf7c"/>`}
+function diffPage(){
+  const wide=innerWidth>innerHeight;fitPage(wide?8/3+.04:3/4.1);
+  dN=[3,5,7][lv];dFound=new Set();
+  const n=[8,11,14][lv],slots=[];for(let r=0;r<3;r++)for(let c=0;c<5;c++)slots.push([45+c*78+R(-8,8),150+r*48+R(-6,6)]);
+  const sl=slots.sort(()=>rnd()-.5).slice(0,n);
+  dItems=sl.map(([x,y])=>({x,y,id:pick(LAND),s:R(44,58)}));
+  const kinds=['gone','swap','color','big','turn'];const idx=[...dItems.keys()].sort(()=>rnd()-.5).slice(0,dN);
+  idx.forEach((i,k)=>{const it=dItems[i];it.d=kinds[k%kinds.length];if(it.d==='swap'){let s;do{s=pick(LAND)}while(s===it.id);it.sw=s}});
+  const draw=right=>sceneBg()+dItems.map((it,i)=>{let id=it.id,tr='',st='';
+    if(right&&it.d==='gone')return '';if(right&&it.d==='swap')id=it.sw;if(right&&it.d==='color')tr=`transform="translate(0 -26)"`;
+    if(right&&it.d==='big')tr=`transform="translate(${it.x} ${it.y}) scale(1.4) translate(${-it.x} ${-it.y})"`;if(right&&it.d==='turn')tr=`transform="rotate(180 ${it.x} ${it.y})"`;
+    return `<use href="#a${id}" x="${it.x-it.s/2}" y="${it.y-it.s/2}" width="${it.s}" height="${it.s}" ${tr} ${st}/>`}).join('')+'<g class="mk"></g>';
+  const sv=r=>`<svg viewBox="0 0 400 300" data-side="${r}" style="position:static;width:100%;height:100%;border-radius:8px">${draw(r)}</svg>`;
+  page.innerHTML=`<div style="position:absolute;inset:6px;display:grid;gap:8px;${wide?'grid-template-columns:1fr 1fr':'grid-template-rows:1fr 1fr'}">${sv(0)}${sv(1)}</div>`;
+  tools.innerHTML=`<div class="tb" id="dcount" style="width:auto;padding:8px 10px;display:grid;place-items:center">0 / ${dN}</div><button class="tb" id="dhint">Hint</button>`;
+  $('dhint').onclick=()=>{const left=dItems.filter((it,i)=>it.d&&!dFound.has(i));if(!left.length)return;const it=pick(left);page.querySelectorAll('.mk').forEach(g=>{g.insertAdjacentHTML('beforeend',`<circle cx="${it.x+R(-20,20)}" cy="${it.y+R(-15,15)}" r="48" fill="rgba(230,208,143,.35)" class="ht"/>`)});setTimeout(()=>page.querySelectorAll('.ht').forEach(c=>c.remove()),1800)};
+}
+function diffTap(e){const svg=e.target.closest('svg[data-side]');if(!svg)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,y=(e.clientY-r.top)/r.height*300;
+  let best=-1,bd=1e9;dItems.forEach((it,i)=>{if(!it.d||dFound.has(i))return;const d=Math.hypot(it.x-x,it.y-y);if(d<bd){bd=d;best=i}});
+  if(best<0||bd>40){tone(200,0,.1);return}
+  dFound.add(best);const it=dItems[best];page.querySelectorAll('.mk').forEach(g=>g.insertAdjacentHTML('beforeend',`<circle cx="${it.x}" cy="${it.y-(it.d==='color'?13:0)}" r="${it.d==='big'?42:it.d==='color'?40:32}" fill="none" stroke="#c98f8f" stroke-width="4"/>`));
+  tone(660);tone(880,.1);$('dcount').textContent=`${dFound.size} / ${dN}`;
+  if(dFound.size===dN){markDone();say('You found them all!');page.insertAdjacentHTML('beforeend','<div class="done">You found them all!</div>')}}
+
+// ================= ODD ONE OUT =================
+const LOOK=[['cat','tiger'],['bear','polar bear'],['dog','dalmatian'],['fox','red panda'],['horse','deer'],['goat','sheep'],['chick','bee'],['frog','alien'],['mouse','hamster'],['panda','raccoon'],['lion','hamster'],['cow','pig'],['monkey','sloth'],['bunny','mouse'],['owl','bat']].map(p=>p.map(idx));
+let oRound,oOdd;
+function oddPage(){oRound=0;fitPage(1);tools.innerHTML='<div class="tb" id="ocount" style="width:auto;padding:8px 10px;display:grid;place-items:center">1 / 5</div>';oddRound()}
+function oddRound(){
+  const g=[3,4,5][lv],N=g*g;oOdd=Math.floor(rnd()*N);let base,odd,st='';
+  if(lv===0){base=pick(LAND);do{odd=pick(LAND)}while(odd===base)}
+  else if(lv===1){const p=pick(LOOK);[base,odd]=rnd()<.5?p:[p[1],p[0]]}
+  else{base=odd=pick(LAND);st=pick(['transform:scale(.68)','transform:rotate(25deg)','transform:scale(.8)','transform:scaleX(-1) rotate(12deg)'])}
+  const cell=100/g;
+  page.innerHTML=`<svg viewBox="0 0 100 100" id="osvg">${Array.from({length:N},(_,i)=>{const x=(i%g)*cell,y=Math.floor(i/g)*cell,id=i===oOdd?odd:base;return `<g data-o="${i}"><rect x="${x+1}" y="${y+1}" width="${cell-2}" height="${cell-2}" rx="3" fill="#f6f1e4"/><svg x="${x+cell*.1}" y="${y+cell*.1}" width="${cell*.8}" height="${cell*.8}" viewBox="0 0 100 100" overflow="visible"><use href="#a${id}" style="transform-origin:50px 50px;${i===oOdd?st:''}"/></svg></g>`}).join('')}</svg>`;
+  $('ocount').textContent=`${oRound+1} / 5`;
+}
+function oddTap(e){const g=e.target.closest('[data-o]');if(!g)return;const i=+g.dataset.o;
+  if(i!==oOdd){g.animate([{transform:'translateX(0)'},{transform:'translateX(1px)'},{transform:'translateX(-1px)'},{transform:'translateX(0)'}],{duration:300});tone(200,0,.1);return}
+  g.querySelector('rect').setAttribute('fill','#d7ead0');tone(660);tone(880,.1);oRound++;
+  if(oRound===5){markDone();say('Great job!');page.insertAdjacentHTML('beforeend','<div class="done">Great job!</div>')}else setTimeout(oddRound,700)}
+
 // ================= wiring =================
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===lv));
-  seed((['color','dots','maze'].indexOf(mode)*100+lv*10+pg+1)*7919);pager();({color:colorPage,dots:dotsPage,maze:mazePage})[mode]()}
+  seed((['color','dots','maze','diff','odd'].indexOf(mode)*100+lv*10+pg+1)*7919);pager();({color:colorPage,dots:dotsPage,maze:mazePage,diff:diffPage,odd:oddPage})[mode]()}
 let down=false;
-page.addEventListener('pointerdown',e=>{down=true;page.setPointerCapture(e.pointerId);if(mode==='color')colorDown(e);else if(mode==='dots')dotHit(e);else mazeMove(e)});
+page.addEventListener('pointerdown',e=>{down=true;page.setPointerCapture(e.pointerId);if(mode==='color')colorDown(e);else if(mode==='dots')dotHit(e);else if(mode==='diff'){down=false;diffTap(e)}else if(mode==='odd'){down=false;oddTap(e)}else mazeMove(e)});
 page.addEventListener('pointermove',e=>{if(!down)return;if(mode==='color')colorMove(e);else if(mode==='dots')dotHit(e);else mazeMove(e)});
 const end=()=>{down=false;drawing=null};page.addEventListener('pointerup',end);page.addEventListener('pointercancel',end);
 tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
