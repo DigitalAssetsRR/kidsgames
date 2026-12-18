@@ -242,7 +242,7 @@ function deal(){
   window._items=items;
   tray.innerHTML=targets.map(id=>`<div class="tg" data-id="${id}" title="${A[id][0]}"><svg viewBox="0 0 100 100"><use href="#a${id}"/></svg></div>`).join('');
   document.querySelectorAll('#lvl button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===lv));document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));view.style.background=TH[theme];
-  vb={x:0,y:0,w:WW,h:WH};fit();upd();
+  vb={x:0,y:0,w:1e9,h:WH};fit();upd();
 }
 function upd(){$('score').textContent=`${found.size} / ${targets.length}`}
 function fit(){const r=view.getBoundingClientRect();const a=r.width/r.height;let w=WW,h=WH;if(a>WW/WH)w=WH*a;else h=WW/a;vb.w=Math.min(vb.w,w);vb.h=vb.w/a;clamp();draw()}
