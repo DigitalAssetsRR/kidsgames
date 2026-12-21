@@ -38,6 +38,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit}
 .b[disabled]{opacity:.35}
 .b.nudge{animation:nudge 1.4s ease-in-out infinite;background:var(--hi)}
 @keyframes nudge{50%{transform:scale(1.12)}}
+#spd{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.35);border-radius:40px;padding:6px 12px}#spd svg{width:28px;height:28px;flex:none}#spd input{width:clamp(90px,14vw,170px);accent-color:#8d78b0;height:36px}
 #pg{min-width:64px;text-align:center;font-weight:800;color:#fff;font-size:18px}
 </style>
 </head>
@@ -51,6 +52,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit}
 <button class="b play" id="play" aria-label="Read to me"><svg viewBox="0 0 24 24" id="playI"></svg></button>
 <button class="b" id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" stroke="#3d3048" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="pg"></div>
+<label id="spd" aria-label="Reading speed"><svg viewBox="0 0 32 32"><ellipse cx="15" cy="19" rx="10" ry="7" fill="#9fc4a8"/><path d="M8 19q7 -12 14 0" fill="#6e9a7a"/><circle cx="26" cy="19" r="3.4" fill="#9fc4a8"/><path d="M8 25v2M20 25v2" stroke="#6e9a7a" stroke-width="2.4" stroke-linecap="round"/></svg><input type="range" id="speed" min="1" max="5" step="1" value="3"><svg viewBox="0 0 32 32"><ellipse cx="14" cy="21" rx="9" ry="6" fill="#fbf8f2" stroke="#b6b0a8"/><circle cx="23" cy="16" r="5" fill="#fbf8f2" stroke="#b6b0a8"/><path d="M21 12q-1 -8 1 -9q2 1 1 9M24.5 12q1 -8 3 -8q1 2 -1.5 9" fill="#fbf8f2" stroke="#b6b0a8"/><circle cx="25" cy="16" r="1" fill="#3d3048"/><circle cx="5" cy="20" r="2.4" fill="#fbf8f2" stroke="#b6b0a8"/></svg></label>
 </div>
 </div>
 <script>
@@ -278,12 +280,14 @@ function mark(l,w){document.querySelectorAll('.w.on').forEach(e=>{e.classList.re
 function stop(){token++;playing=false;clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}$('playI').innerHTML=PLAY}
 function finish(){playing=false;document.querySelectorAll('.w.on').forEach(e=>{e.classList.remove('on');e.classList.add('done')});$('playI').innerHTML=AGAIN;if(page<story.pages.length-1)$('next').classList.add('nudge')}
 function readFrom(li){const my=++token;playing=true;$('playI').innerHTML=PAUSE;document.querySelectorAll('.w').forEach(e=>e.classList.remove('done','on'));readLine(li,my)}
+const SPD=[null,{r:.45,g:[450,650,900],l:900},{r:.53,g:[260,450,650],l:700},{r:.6,g:[120,300,450],l:500},{r:.7,g:[40,200,350],l:400},{r:.82,g:[0,140,280],l:300}];
+let lvl=3;try{const v=+localStorage.getItem('storySpeed');if(v>=1&&v<=5)lvl=v}catch(e){}
 function readLine(li,my){if(my!==token)return;if(li>=lines.length){finish();return}readWord(li,0,my)}
-function readWord(li,wi,my){if(my!==token)return;const L=lines[li];if(wi>=L.words.length){timer=setTimeout(()=>readLine(li+1,my),500);return}
+function readWord(li,wi,my){if(my!==token)return;const L=lines[li];if(wi>=L.words.length){timer=setTimeout(()=>readLine(li+1,my),SPD[lvl].l);return}
  const w=L.words[wi].w;mark(li,wi);let done=false;
- const go=()=>{if(done||my!==token)return;done=true;clearTimeout(timer);const gap=/[.!?…]["”]?$/.test(w)?450:/[,:;]["”]?$/.test(w)?300:120;timer=setTimeout(()=>readWord(li,wi+1,my),gap)};
+ const go=()=>{if(done||my!==token)return;done=true;clearTimeout(timer);const G=SPD[lvl].g,gap=/[.!?…]["”]?$/.test(w)?G[2]:/[,:;]["”]?$/.test(w)?G[1]:G[0];timer=setTimeout(()=>readWord(li,wi+1,my),gap)};
  const clean=sayable(w).replace(/[“”"]/g,'');
- try{const u=new SpeechSynthesisUtterance(clean);if(voice)u.voice=voice;u.lang='en-US';u.rate=.6;u.pitch=1.08;u.onend=go;u.onerror=go;speechSynthesis.speak(u)}catch(e){}
+ try{const u=new SpeechSynthesisUtterance(clean);if(voice)u.voice=voice;u.lang='en-US';u.rate=SPD[lvl].r;u.pitch=1.08;u.onend=go;u.onerror=go;speechSynthesis.speak(u)}catch(e){}
  timer=setTimeout(go,w.length*110+800)}
 function sayWord(el){stop();const L=lines[+el.dataset.l],o=L.words[+el.dataset.w];document.querySelectorAll('.w.on').forEach(e=>e.classList.remove('on'));el.classList.add('on');
  try{const u=new SpeechSynthesisUtterance(sayable(o.w.replace(/[^A-Za-z'’]/g,'')||o.w));if(voice)u.voice=voice;u.rate=.38;u.onend=()=>el.classList.remove('on');speechSynthesis.speak(u)}catch(e){}}
@@ -295,6 +299,7 @@ $('prev').onclick=()=>{if(page>0){page--;show(true)}};
 $('shelfB').onclick=()=>{stop();$('read').style.display='none';$('shelf').style.display='flex'};
 let sx=null;$('pic').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});$('pic').addEventListener('touchend',e=>{if(sx==null)return;const d=e.changedTouches[0].clientX-sx;sx=null;if(d<-60)$('next').click();else if(d>60)$('prev').click()});
 shelf();
+$('speed').value=lvl;$('speed').oninput=e=>{lvl=+e.target.value;try{localStorage.setItem('storySpeed',lvl)}catch(_){}};
 </script>
 <a href="../" aria-label="Home" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#fff"/></svg></a><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})</script>
 </body>
