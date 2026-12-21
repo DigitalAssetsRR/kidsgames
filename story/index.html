@@ -278,17 +278,13 @@ function mark(l,w){document.querySelectorAll('.w.on').forEach(e=>{e.classList.re
 function stop(){token++;playing=false;clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}$('playI').innerHTML=PLAY}
 function finish(){playing=false;document.querySelectorAll('.w.on').forEach(e=>{e.classList.remove('on');e.classList.add('done')});$('playI').innerHTML=AGAIN;if(page<story.pages.length-1)$('next').classList.add('nudge')}
 function readFrom(li){const my=++token;playing=true;$('playI').innerHTML=PAUSE;document.querySelectorAll('.w').forEach(e=>e.classList.remove('done','on'));readLine(li,my)}
-function readLine(li,my){if(my!==token)return;if(li>=lines.length){finish();return}
- const L=lines[li];let gotBoundary=false,wi=0,ended=false;mark(li,0);
- const next=()=>{if(ended||my!==token)return;ended=true;clearTimeout(timer);timer=setTimeout(()=>readLine(li+1,my),850)};
- const step=()=>{if(gotBoundary||ended||my!==token)return;const w=L.words[wi];timer=setTimeout(()=>{if(gotBoundary||ended||my!==token)return;if(wi<L.words.length-1){wi++;mark(li,wi);step()}},(w.w.length+2)*136+180)};
- let u;try{u=new SpeechSynthesisUtterance(sayable(L.t))}catch(e){u=null}
- if(!u||!window.speechSynthesis){step();timer=setTimeout(next,L.t.length*75+400);return}
- if(voice)u.voice=voice;u.lang='en-US';u.rate=.41;u.pitch=1.08;
- u.onboundary=e=>{if(my!==token||e.name==='sentence')return;gotBoundary=true;clearTimeout(timer);const c=e.charIndex;let k=L.words.findIndex(o=>c>=o.start&&c<=o.end);if(k<0)k=L.words.findIndex(o=>o.start>=c);if(k>=0){wi=k;mark(li,k)}};
- const t0=Date.now(),est=L.t.length*144+1000;u.onend=()=>{const left=est*.6-(Date.now()-t0);if(!gotBoundary&&left>0)timer=setTimeout(next,left);else next()};u.onerror=u.onend;
- speechSynthesis.speak(u);step();
- const guard=L.t.length*140+2500;setTimeout(()=>{if(!ended&&my===token&&!speechSynthesis.speaking)next()},guard)}
+function readLine(li,my){if(my!==token)return;if(li>=lines.length){finish();return}readWord(li,0,my)}
+function readWord(li,wi,my){if(my!==token)return;const L=lines[li];if(wi>=L.words.length){timer=setTimeout(()=>readLine(li+1,my),900);return}
+ const w=L.words[wi].w;mark(li,wi);let done=false;
+ const go=()=>{if(done||my!==token)return;done=true;clearTimeout(timer);const gap=/[.!?…]["”]?$/.test(w)?900:/[,:;]["”]?$/.test(w)?700:500;timer=setTimeout(()=>readWord(li,wi+1,my),gap)};
+ const clean=sayable(w).replace(/[“”"]/g,'');
+ try{const u=new SpeechSynthesisUtterance(clean);if(voice)u.voice=voice;u.lang='en-US';u.rate=.41;u.pitch=1.08;u.onend=go;u.onerror=go;speechSynthesis.speak(u)}catch(e){}
+ timer=setTimeout(go,w.length*170+1400)}
 function sayWord(el){stop();const L=lines[+el.dataset.l],o=L.words[+el.dataset.w];document.querySelectorAll('.w.on').forEach(e=>e.classList.remove('on'));el.classList.add('on');
  try{const u=new SpeechSynthesisUtterance(sayable(o.w.replace(/[^A-Za-z'’]/g,'')||o.w));if(voice)u.voice=voice;u.rate=.38;u.onend=()=>el.classList.remove('on');speechSynthesis.speak(u)}catch(e){}}
 $('books').onclick=e=>{const b=e.target.closest('.bk');if(b)open(+b.dataset.i)};
