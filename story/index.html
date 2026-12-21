@@ -279,12 +279,12 @@ function stop(){token++;playing=false;clearTimeout(timer);try{speechSynthesis.ca
 function finish(){playing=false;document.querySelectorAll('.w.on').forEach(e=>{e.classList.remove('on');e.classList.add('done')});$('playI').innerHTML=AGAIN;if(page<story.pages.length-1)$('next').classList.add('nudge')}
 function readFrom(li){const my=++token;playing=true;$('playI').innerHTML=PAUSE;document.querySelectorAll('.w').forEach(e=>e.classList.remove('done','on'));readLine(li,my)}
 function readLine(li,my){if(my!==token)return;if(li>=lines.length){finish();return}readWord(li,0,my)}
-function readWord(li,wi,my){if(my!==token)return;const L=lines[li];if(wi>=L.words.length){timer=setTimeout(()=>readLine(li+1,my),600);return}
+function readWord(li,wi,my){if(my!==token)return;const L=lines[li];if(wi>=L.words.length){timer=setTimeout(()=>readLine(li+1,my),500);return}
  const w=L.words[wi].w;mark(li,wi);let done=false;
- const go=()=>{if(done||my!==token)return;done=true;clearTimeout(timer);const gap=/[.!?…]["”]?$/.test(w)?600:/[,:;]["”]?$/.test(w)?470:330;timer=setTimeout(()=>readWord(li,wi+1,my),gap)};
+ const go=()=>{if(done||my!==token)return;done=true;clearTimeout(timer);const gap=/[.!?…]["”]?$/.test(w)?450:/[,:;]["”]?$/.test(w)?300:120;timer=setTimeout(()=>readWord(li,wi+1,my),gap)};
  const clean=sayable(w).replace(/[“”"]/g,'');
  try{const u=new SpeechSynthesisUtterance(clean);if(voice)u.voice=voice;u.lang='en-US';u.rate=.6;u.pitch=1.08;u.onend=go;u.onerror=go;speechSynthesis.speak(u)}catch(e){}
- timer=setTimeout(go,w.length*115+950)}
+ timer=setTimeout(go,w.length*110+800)}
 function sayWord(el){stop();const L=lines[+el.dataset.l],o=L.words[+el.dataset.w];document.querySelectorAll('.w.on').forEach(e=>e.classList.remove('on'));el.classList.add('on');
  try{const u=new SpeechSynthesisUtterance(sayable(o.w.replace(/[^A-Za-z'’]/g,'')||o.w));if(voice)u.voice=voice;u.rate=.38;u.onend=()=>el.classList.remove('on');speechSynthesis.speak(u)}catch(e){}}
 $('books').onclick=e=>{const b=e.target.closest('.bk');if(b)open(+b.dataset.i)};
